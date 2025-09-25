@@ -1,0 +1,50 @@
+package com.bidsphere.service;
+
+import com.bidsphere.model.Bid;
+import com.bidsphere.model.AuctionItem;
+import com.bidsphere.model.AppUser;
+import com.bidsphere.repository.BidRepository;
+import com.bidsphere.repository.AuctionItemRepository;
+import com.bidsphere.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class BidService {
+
+    @Autowired
+    private BidRepository bidRepository;
+
+    @Autowired
+    private AuctionItemRepository auctionItemRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    public Bid placeBid(Long auctionItemId, Long userId, Double amount) {
+        AuctionItem auctionItem = auctionItemRepository.findById(auctionItemId).orElseThrow();
+        AppUser user = userRepository.findById(userId).orElseThrow();
+
+        Bid bid = new Bid();
+        bid.setAuctionItem(auctionItem);
+        bid.setBidder(user);
+        bid.setAmount(amount);
+        bid.setBidTime(java.time.LocalDateTime.now());
+
+        return bidRepository.save(bid);
+    }
+
+    public List<Bid> getBidsByAuction(Long auctionItemId) {
+        return bidRepository.findByAuctionItemId(auctionItemId);
+    }
+
+    public Bid getHighestBid(Long auctionItemId) {
+        return bidRepository.findFirstByAuctionItemIdOrderByAmountDesc(auctionItemId);
+    }
+
+    public List<Bid> getWinningBidsByUser(Long userId) {
+        return bidRepository.findWinningBidsByUserId(userId);
+    }
+}

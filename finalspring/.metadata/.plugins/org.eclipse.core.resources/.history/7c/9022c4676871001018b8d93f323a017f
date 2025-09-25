@@ -1,0 +1,62 @@
+package com.bidsphere.auction.service;
+
+import com.bidsphere.auction.dto.BidRequest;
+import com.bidsphere.auction.entity.AppUser;
+import com.bidsphere.auction.entity.AuctionItem;
+import com.bidsphere.auction.entity.Bid;
+import com.bidsphere.auction.repository.AppUserRepository;
+import com.bidsphere.auction.repository.AuctionItemRepository;
+import com.bidsphere.auction.repository.BidRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class BidService {
+
+    @Autowired
+    private BidRepository bidRepository;
+
+    @Autowired
+    private AppUserRepository userRepository;
+
+    @Autowired
+    private AuctionItemRepository auctionRepository;
+
+    public void placeBid(BidRequest bidRequest) {
+        Optional<AppUser> userOpt = userRepository.findById(bidRequest.getBidderId());
+        Optional<AuctionItem> auctionOpt = auctionRepository.findById(bidRequest.getAuctionId());
+
+        if (userOpt.isEmpty() || auctionOpt.isEmpty()) {
+            throw new IllegalArgumentException("User or Auction not found.");
+        }
+
+        AuctionItem auction = auctionOpt.get();
+        if (bidRequest.getBidAmount() <= auction.getCurrentBid()) {
+            throw new IllegalArgumentException("Bid must be higher than current bid.");
+        }
+
+        Bid bid = new Bid();
+        bid.setUser(userOpt.get());
+        bid.setAuctionItem(auction);
+        bid.setAmount(bidRequest.getBidAmount());
+        bid.setTimestamp(LocalDateTime.now());
+
+        auction.setCurrentBid(bidRequest.getBidAmount());
+
+        bidRepository.save(bid);
+        auctionRepository.save(auction);
+    }
+
+    public List<Bid> getBidsByAuction(Long auctionId) {
+        Optional<AuctionItem> auctionOpt = auctionRepository.findById(auctionId);
+        return auctionOpt.map(bidRepository::findByAuctionItem).orElse(List.of());
+    }
+
+    public List<Bid> getBidsByUser(Long userId) {
+        return bidRepository.findByUserId(userId);
+    }
+}

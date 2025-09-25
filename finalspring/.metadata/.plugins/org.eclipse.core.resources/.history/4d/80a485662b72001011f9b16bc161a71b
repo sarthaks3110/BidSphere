@@ -1,0 +1,31 @@
+package com.bidsphere.auction.service;
+
+import com.bidsphere.auction.entity.Bid;
+import com.bidsphere.auction.repository.BidRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class BidService {
+
+    @Autowired
+    private BidRepository bidRepository;
+
+    public Bid placeBid(Bid bid) {
+        return bidRepository.save(bid);
+    }
+
+    public List<Bid> getBidsByUserId(Long userId) {
+        return bidRepository.findByBidderId(userId);
+    }
+
+    public List<Bid> getBidsByAuctionId(Long auctionId) {
+        return bidRepository.findByAuctionItemId(auctionId);
+    }
+
+    public Bid getHighestBidForAuction(Long auctionId) {
+        return bidRepository.findTopByAuctionItemIdOrderByBidAmountDesc(auctionId);
+    }
+}

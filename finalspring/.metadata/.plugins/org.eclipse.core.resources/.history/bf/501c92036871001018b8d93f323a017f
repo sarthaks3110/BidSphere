@@ -1,0 +1,26 @@
+package com.bidsphere.auction.repository;
+
+import com.bidsphere.auction.entity.AppUser;
+import com.bidsphere.auction.entity.AuctionItem;
+import com.bidsphere.auction.entity.Bid;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface BidRepository extends JpaRepository<Bid, Long> {
+    List<Bid> findByUser(AppUser user);
+    List<Bid> findByAuctionItem(AuctionItem auctionItem);
+    List<Bid> findByUserId(Long userId);
+
+    List<Bid> findByAuctionItemOrderByAmountDesc(AuctionItem auctionItem);
+
+    // ✅ This gives all bids sorted, can be used for bid history
+    List<Bid> findByAuctionItemIdOrderByAmountDesc(Long auctionId);
+
+    // ✅ This gives only the highest bid
+    Optional<Bid> findFirstByAuctionItemIdOrderByAmountDesc(Long auctionId);
+}

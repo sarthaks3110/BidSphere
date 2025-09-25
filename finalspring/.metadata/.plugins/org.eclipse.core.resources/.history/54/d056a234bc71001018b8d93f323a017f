@@ -1,0 +1,22 @@
+package com.example.demo.repository;
+
+import com.example.demo.entity.Bid;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+
+public interface BidRepository extends JpaRepository<Bid, Long> {
+
+    // ✅ Fetch all bids for a specific auction item
+    List<Bid> findByAuctionItemId(Long auctionItemId);
+
+    // ✅ Fetch the highest bid for a specific auction item
+    Bid findFirstByAuctionItemIdOrderByAmountDesc(Long auctionItemId);
+
+    // ✅ Custom query to fetch winning bids where the user has the highest bid
+    @Query("SELECT b FROM Bid b WHERE b.user.id = :userId AND b.amount = (" +
+           "SELECT MAX(b2.amount) FROM Bid b2 WHERE b2.auctionItem.id = b.auctionItem.id)")
+    List<Bid> findWinningBidsByUserId(@Param("userId") Long userId);
+}

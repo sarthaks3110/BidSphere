@@ -1,0 +1,43 @@
+package com.bidsphere.auction.controller;
+
+import com.bidsphere.auction.dto.BidRequest;
+import com.bidsphere.auction.entity.Bid;
+import com.bidsphere.auction.service.BidService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/bids")
+@CrossOrigin(origins = "http://localhost:3000")
+public class BidController {
+
+    @Autowired
+    private BidService bidService;
+
+    @PostMapping
+    public ResponseEntity<?> placeBid(@RequestBody BidRequest bidRequest) {
+        try {
+            bidService.placeBid(bidRequest);
+            return ResponseEntity.ok("Bid placed successfully.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred.");
+        }
+    }
+
+    @GetMapping("/auction/{auctionId}")
+    public List<Bid> getBidsByAuction(@PathVariable Long auctionId) {
+        return bidService.getBidsByAuctionId(auctionId); // ✅ now it matches
+    }
+
+
+    @GetMapping("/user/{userId}")
+    public List<Bid> getBidsByUser(@PathVariable Long userId) {
+        return bidService.getBidsByAuctionId(userId);
+    }
+}

@@ -1,0 +1,37 @@
+package com.bidsphere.auction.controller;
+
+import com.bidsphere.auction.entity.Bid;
+import com.bidsphere.auction.service.BidService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/bids")
+@CrossOrigin(origins = "http://localhost:3000")
+public class BidController {
+
+    @Autowired
+    private BidService bidService;
+
+    @PostMapping("/place")
+    public Bid placeBid(@RequestBody Bid bid) {
+        return bidService.placeBid(bid);
+    }
+
+    @GetMapping("/user/{userId}")
+    public List<Bid> getBidsByUserId(@PathVariable Long userId) {
+        return bidService.getBidsByUserId(userId);
+    }
+
+    @GetMapping("/auction/{auctionId}")
+    public List<Bid> getBidsByAuctionId(@PathVariable Long auctionId) {
+        return bidService.getBidsByAuctionId(auctionId);
+    }
+
+    @GetMapping("/auction/{auctionId}/highest")
+    public Bid getHighestBid(@PathVariable Long auctionId) {
+        return bidService.getHighestBidForAuction(auctionId);
+    }
+}

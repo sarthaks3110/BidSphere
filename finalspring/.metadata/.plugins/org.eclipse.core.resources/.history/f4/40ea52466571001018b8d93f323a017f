@@ -1,0 +1,5 @@
+package com.bidsphere.auction.dto;
+
+public class BidRequest {
+
+}

@@ -1,0 +1,84 @@
+package com.bidsphere.auction.service;
+
+import com.bidsphere.auction.dto.BidRequest;
+import com.bidsphere.auction.entity.AppUser;
+import com.bidsphere.auction.entity.AuctionItem;
+import com.bidsphere.auction.entity.Bid;
+import com.bidsphere.auction.repository.AppUserRepository;
+import com.bidsphere.auction.repository.AuctionItemRepository;
+import com.bidsphere.auction.repository.BidRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class BidService {
+
+    @Autowired
+    private BidRepository bidRepository;
+
+    @Autowired
+    private AuctionItemRepository auctionItemRepository;
+
+    @Autowired
+    private AppUserRepository userRepository;
+
+    // ✅ Place a bid using DTO
+    public Bid placeBid(BidRequest bidRequest) {
+        AppUser user = userRepository.findById(bidRequest.getUserId())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        AuctionItem auctionItem = auctionItemRepository.findById(bidRequest.getAuctionItemId())
+                .orElseThrow(() -> new RuntimeException("Auction item not found"));
+
+        if (auctionItem.getCurrentBid() != null && bidRequest.getAmount() <= auctionItem.getCurrentBid()) {
+            throw new IllegalArgumentException("Bid must be higher than current bid.");
+        }
+
+        Bid bid = new Bid();
+        bid.setUser(user);
+        bid.setAuctionItem(auctionItem);
+        bid.setAmount(bidRequest.getAmount());
+        bid.setTimestamp(LocalDateTime.now());
+
+        Bid savedBid = bidRepository.save(bid);
+
+        auctionItem.setCurrentBid(bidRequest.getAmount());
+        auctionItemRepository.save(auctionItem);
+
+        return savedBid;
+    }
+
+    public List<Bid> getAllBids() {
+        return bidRepository.findAll();
+    }
+
+    public List<Bid> getBidsByUserId(Long userId) {
+        return bidRepository.findByUserId(userId);
+    }
+
+    public Optional<Bid> getBidById(Long id) {
+        return bidRepository.findById(id);
+    }
+
+    public List<Bid> getBidsByAuction(Long auctionId) {
+        AuctionItem auctionItem = auctionItemRepository.findById(auctionId).orElse(null);
+        if (auctionItem != null) {
+            return bidRepository.findByAuctionItem(auctionItem);
+        }
+        return List.of();
+    }
+
+    public boolean isValidBid(Long auctionId, Double bidAmount) {
+        AuctionItem auction = auctionItemRepository.findById(auctionId).orElse(null);
+        return auction != null && (auction.getCurrentBid() == null || bidAmount > auction.getCurrentBid());
+    }
+
+    public Optional<Bid> getHighestBid(Long auctionId) {
+        return bidRepository.findHighestBidByAuction(auctionId);
+    }
+}
